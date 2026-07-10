@@ -17,3 +17,4 @@ export * from './SkipToContent';
 export * from './Text';
 export * from './TextErrors';
 export * from './UnexpectedErrorPage';
+export * from './ThemeSwitch';
