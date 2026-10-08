@@ -10,7 +10,7 @@ from django.core.mail import get_connection
 
 import pytest
 
-from impress.settings import Base, Production
+from impress.settings import Base, EmbedProvidersValue, Production
 
 
 def test_session_cookie_name_matches_yhub_contract():
@@ -347,3 +347,35 @@ def test_settings_email_timeout():
     connection = get_connection("django.core.mail.backends.smtp.EmailBackend")
 
     assert connection.timeout == settings.EMAIL_TIMEOUT == 10
+
+
+def test_embed_providers_value_parses_json():
+    """EMBED_PROVIDERS comes from the environment as a JSON list."""
+    value = EmbedProvidersValue([])
+    providers = value.to_python(
+        '[{"id": "grist", "pattern": "^https://grist\\\\.example\\\\.com/(\\\\w+)$",'
+        ' "src": "https://grist.example.com/{1}?embed=true"}]'
+    )
+    assert providers == [
+        {
+            "id": "grist",
+            "pattern": r"^https://grist\.example\.com/(\w+)$",
+            "src": "https://grist.example.com/{1}?embed=true",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"id": "grist"}',
+        '[{"id": "grist", "pattern": "x"}]',
+        '[{"id": "grist", "pattern": "x", "src": "http://grist.example.com/{1}"}]',
+        '[{"id": "grist", "pattern": "(", "src": "https://grist.example.com/{1}"}]',
+        "not json",
+    ],
+)
+def test_embed_providers_value_rejects_bad_entries(raw):
+    """A bad provider stops the startup instead of never matching."""
+    with pytest.raises(ValueError):
+        EmbedProvidersValue([]).to_python(raw)
