@@ -54,37 +54,40 @@ ENV NEXT_PUBLIC_PUBLISH_AS_MIT=${PUBLISH_AS_MIT}
 
 RUN yarn build
 
-# Normalize output path to /app (matches the runtime-prod layout)
+# Normalize output path to /app (matches the runtime-prod layout): the
+# standalone Node server, with the static files it serves next to it
 FROM scratch AS frontend-build-output
-COPY --from=impress-builder /home/frontend/apps/impress/out /app
+COPY --from=impress-builder /home/frontend/apps/impress/.next/standalone /app
+COPY --from=impress-builder /home/frontend/apps/impress/.next/static /app/apps/impress/.next/static
+COPY --from=impress-builder /home/frontend/apps/impress/public /app/apps/impress/public
 
 # When FRONTEND_IMAGE is set to an external image, BuildKit skips
 # frontend-deps,impress-builder, and frontend-build-output entirely
 FROM ${FRONTEND_IMAGE} AS frontend-source
 
 # ---- Front-end image ----
-FROM nginx/nginx-unprivileged:alpine3.24 AS frontend-production
+FROM node:24-alpine AS frontend-production
 
 # Upgrade system packages to install security updates
-USER root
 RUN apk update && \
   apk upgrade && \
-  rm -rf /var/cache/apk/* && \
-  echo "include /tmp/impress/default.conf;" > /etc/nginx/conf.d/default.conf
+  rm -rf /var/cache/apk/*
 
 # Un-privileged user running the application
 ARG DOCKER_USER
 USER ${DOCKER_USER}
 
 COPY --from=frontend-source /app /app
-
-# /docker-entrypoint.sh runs the script, which renders the server of the pages
-# into /tmp/impress/default.conf, included by /etc/nginx/conf.d/default.conf
-COPY ./src/frontend/apps/impress/conf/default.conf.template /etc/nginx/impress/default.conf.template
-COPY --chmod=755 ./src/frontend/apps/impress/conf/render-pages-conf.sh /docker-entrypoint.d/40-render-pages-conf.sh
-
 COPY ./docker/files/usr/local/bin/entrypoint /usr/local/bin/entrypoint
 
-ENTRYPOINT [ "/usr/local/bin/entrypoint", "/docker-entrypoint.sh" ]
+WORKDIR /app/apps/impress
 
-CMD ["nginx", "-g", "daemon off;"]
+ENV NODE_ENV=production \
+  HOSTNAME=0.0.0.0 \
+  PORT=8080
+
+EXPOSE 8080
+
+ENTRYPOINT [ "/usr/local/bin/entrypoint" ]
+
+CMD ["node", "server.js"]

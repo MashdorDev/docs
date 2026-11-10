@@ -53,6 +53,7 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
           content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
         />
       </Head>
+      {Component.getHead?.(pageProps as object)}
       <AppProvider>
         <SkipToContent />
         {getLayout(<Component {...pageProps} />)}
