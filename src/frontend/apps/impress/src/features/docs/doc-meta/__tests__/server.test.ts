@@ -95,9 +95,7 @@ describe('markdownToExcerpt', () => {
   });
 
   it('matches the title whatever the diacritics', () => {
-    expect(markdownToExcerpt('# עולם שָׁלוֹם\n\nטקסט', 'שלום עולם')).toBe(
-      'טקסט',
-    );
+    expect(markdownToExcerpt('# עולם שָׁלוֹם\n\nטקסט', 'שלום עולם')).toBe('טקסט');
   });
 
   it('keeps right-to-left text', () => {

@@ -25,7 +25,6 @@ import {
   FloatingThreadController,
   ReactAudioBlock,
   ReactImageBlock,
-  ReactVideoBlock,
   ThreadsSidebar,
   useCreateBlockNote,
 } from '@blocknote/react';
@@ -100,7 +99,6 @@ const baseBlockNoteSchema = withPageBreak(
       ...defaultBlockSpecs,
       audio: ReactAudioBlock(),
       image: ReactImageBlock(),
-      video: ReactVideoBlock(),
       callout: CalloutBlock(),
       codeBlock: createSafeCodeBlockSpec(),
       diagram: createReactDiagramBlockSpec(),

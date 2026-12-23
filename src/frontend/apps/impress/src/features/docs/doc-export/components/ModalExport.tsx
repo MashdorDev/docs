@@ -195,7 +195,11 @@ export const ModalExport = ({ onClose, doc }: ModalExportProps) => {
 
       if (!blobExport && format === 'html') {
         // Use BlockNote "full HTML" export so that we stay closer to the editor rendering.
-        const expanded = await expandDocChildrenBlocks(sourceBlocks, doc.id, queryClient);
+        const expanded = await expandDocChildrenBlocks(
+          sourceBlocks,
+          doc.id,
+          queryClient,
+        );
         const fullHtml = editor.blocksToFullHTML(
           interlinksToLinks(
             expanded,
