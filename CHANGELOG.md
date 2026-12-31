@@ -6,6 +6,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- ✨(frontend) link a new sub-doc in its parent doc #2798
+
+### Fixed
+
+- 🐛(backend) fix full-text search scoped to a document
+
 ## [v6.2.0] - 2026-12-17
 
 ### Added
@@ -294,7 +302,6 @@ and this project adheres to
 
 ### Added
 
-- ✨(frontend) link a new sub-doc in its parent doc #2798
 - 👷(ci) lint, typecheck, build and test the collaboration server (yhub) #2757
 - 👷(ci) check the load-test tooling: swarm, canary, k6 and dashboards #2757
 - 👷(ci) cancel the superseded runs of a pull request #2757
@@ -508,8 +515,6 @@ and this project adheres to
 ### Fixed
 
 - 🐛(frontend) refresh pins after document deletion and restoration #2581
-- 🐛(backend) fix full-text search scoped to a document
-- 🐛(frontend) refresh pins after document deletion and restoration
 - 🐛(frontend) redirect homepage to login when homepage feat is disabled #2521
 - 🐛(backend) ignore CSPs for API docs in development #2538
 - 🐛(frontend) export images embedded with a relative url #2573
