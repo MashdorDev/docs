@@ -12,6 +12,9 @@ from core.models import Document, RoleChoices, get_trashbin_cutoff
 ACTION_FOR_METHOD_TO_PERMISSION = {
     "abilities": {"GET": "retrieve"},
     "children": {"GET": "children_list", "POST": "children_create"},
+    # Writing the content is an update of the document, whoever may edit it may
+    # replace it.
+    "content": {"PUT": "partial_update"},
 }
 
 

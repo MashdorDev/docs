@@ -25,7 +25,6 @@ import {
   FloatingThreadController,
   ReactAudioBlock,
   ReactImageBlock,
-  ReactVideoBlock,
   ThreadsSidebar,
   useCreateBlockNote,
 } from '@blocknote/react';
@@ -75,6 +74,7 @@ import {
   DocChildrenBlock,
   PdfBlock,
   UploadLoaderBlock,
+  VideoBlock,
 } from './custom-blocks';
 const AIMenu = BlockNoteAI?.AIMenu;
 const AIMenuController = BlockNoteAI?.AIMenuController;
@@ -99,7 +99,6 @@ const baseBlockNoteSchema = withPageBreak(
       ...defaultBlockSpecs,
       audio: ReactAudioBlock(),
       image: ReactImageBlock(),
-      video: ReactVideoBlock(),
       callout: CalloutBlock(),
       codeBlock: createSafeCodeBlockSpec(),
       diagram: createReactDiagramBlockSpec(),
@@ -107,6 +106,7 @@ const baseBlockNoteSchema = withPageBreak(
       mathBlock: createReactMathBlockSpec(),
       pdf: PdfBlock(),
       uploadLoader: UploadLoaderBlock(),
+      video: VideoBlock(),
     },
     inlineContentSpecs: {
       ...defaultInlineContentSpecs,
@@ -137,7 +137,8 @@ interface BlockNoteEditorProps {
 export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
   const { user } = useAuth();
   const { setEditor } = useEditorStore();
-  const { themeTokens } = useCunninghamTheme();
+  const { themeTokens, theme } = useCunninghamTheme();
+  const editorTheme = theme === 'dark' ? 'dark' : 'light';
   const refEditorContainer = useRef<HTMLDivElement>(null);
 
   const { i18n, t } = useTranslation();
@@ -389,7 +390,7 @@ export const BlockNoteEditor = ({ doc, provider }: BlockNoteEditorProps) => {
         formattingToolbar={false}
         slashMenu={false}
         sideMenu={false}
-        theme="light"
+        theme={editorTheme}
         comments={false}
         aria-label={t('Document editor', {
           description: 'Accessible name of the editor area',
@@ -431,6 +432,8 @@ export const BlockNoteReader = ({
 }: BlockNoteReaderProps) => {
   const { user } = useAuth();
   const { setEditor } = useEditorStore();
+  const { theme } = useCunninghamTheme();
+  const editorTheme = theme === 'dark' ? 'dark' : 'light';
   const { threadStore } = useComments(docId, false, user);
   const editor = useCreateBlockNote(
     withCollaboration({
@@ -484,7 +487,7 @@ export const BlockNoteReader = ({
         className="--docs--main-editor"
         editor={editor}
         editable={false}
-        theme="light"
+        theme={editorTheme}
         formattingToolbar={false}
         slashMenu={false}
         comments={false}

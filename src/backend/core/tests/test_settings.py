@@ -2,6 +2,7 @@
 Unit tests for the User model
 """
 
+import json
 import os
 import tempfile
 
@@ -10,7 +11,7 @@ from django.core.mail import get_connection
 
 import pytest
 
-from impress.settings import Base, Production
+from impress.settings import Base, EmbedProvidersValue, Production
 
 
 def test_session_cookie_name_matches_yhub_contract():
@@ -347,3 +348,49 @@ def test_settings_email_timeout():
     connection = get_connection("django.core.mail.backends.smtp.EmailBackend")
 
     assert connection.timeout == settings.EMAIL_TIMEOUT == 10
+
+
+def test_embed_providers_value_parses_json():
+    """EMBED_PROVIDERS comes from the environment as a JSON list."""
+    value = EmbedProvidersValue([])
+    providers = value.to_python(
+        '[{"id": "grist", "pattern": "^https://grist\\\\.example\\\\.com/(\\\\w+)$",'
+        ' "src": "https://grist.example.com/{1}?embed=true"}]'
+    )
+    assert providers == [
+        {
+            "id": "grist",
+            "pattern": r"^https://grist\.example\.com/(\w+)$",
+            "src": "https://grist.example.com/{1}?embed=true",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        '{"id": "grist"}',
+        "not json",
+    ],
+)
+def test_embed_providers_value_ignores_a_bad_value(raw):
+    """A broken value is dropped instead of stopping the startup."""
+    assert EmbedProvidersValue([]).to_python(raw) == []
+
+
+def test_embed_providers_value_drops_only_the_bad_entries():
+    """Valid providers survive next to broken ones."""
+    good = {
+        "id": "ok",
+        "pattern": "^https://ok[.]example/(\\w+)",
+        "src": "https://ok.example/{1}",
+    }
+    raw = json.dumps(
+        [
+            good,
+            {"id": "grist", "pattern": "x"},
+            {"id": "http", "pattern": "x", "src": "http://x.example/{1}"},
+            {"id": "broken", "pattern": "(", "src": "https://x.example/{1}"},
+        ]
+    )
+    assert EmbedProvidersValue([]).to_python(raw) == [good]

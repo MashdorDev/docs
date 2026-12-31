@@ -29,15 +29,19 @@ export const useExportXL = (doc: Doc, editor?: DocsBlockNoteEditor) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
-  const docToBlob = async (format: string, documentTitle: string) => {
+  const docToBlob = async (
+    format: string,
+    documentTitle: string,
+    blocks = editor?.document,
+  ) => {
     // The export modal asks every format first: return before fetching the
     // sub-docs and the titles of the interlinks for a format built elsewhere.
-    if (!editor || !XL_EXPORT_FORMATS.includes(format)) {
+    if (!editor || !blocks || !XL_EXPORT_FORMATS.includes(format)) {
       return;
     }
 
     const exportDocument = await expandDocChildrenBlocks(
-      editor.document,
+      blocks,
       doc.id,
       queryClient,
     );

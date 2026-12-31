@@ -38,8 +38,11 @@ export const DocsEditorStyle = createGlobalStyle`
   }
 
   .bn-root {
+    /* Editor shares the page background rather than BlockNote's Mantine
+       surface, so the canvas matches the app background in any theme. */
     .bn-editor {
       height: 100%;
+      background-color: transparent;
     }
 
     .bn-default-styles {
@@ -366,7 +369,11 @@ export const DocsEditorStyle = createGlobalStyle`
     }
 
     & .bn-inline-content code {
-      background-color: gainsboro;
+      /* Was a hardcoded gainsboro, which left near-white text on a
+         near-white chip once the content tokens switched to the dark ramp. */
+      background-color: var(
+        --c--contextuals--background--palette--gray--tertiary
+      );
       padding: 2px;
       border-radius: 4px;
     }

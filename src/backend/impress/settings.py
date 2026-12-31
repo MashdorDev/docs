@@ -10,7 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/3.1/ref/settings/
 """
 
+import json
+import logging
 import os
+import re
 import stat
 import tempfile
 import tomllib
@@ -48,6 +51,56 @@ def get_release():
         return pyproject_data["project"]["version"]
     except FileNotFoundError, KeyError:
         return "NA"  # Default: not available
+
+
+logger = logging.getLogger(__name__)
+
+
+class EmbedProvidersValue(values.Value):
+    """
+    Extra embed providers for the video block, as a JSON list of
+    {"id", "pattern", "src"}: "pattern" is a regex matched against the pasted
+    URL and "src" an https iframe URL where {1}..{9} take the regex groups.
+
+    A bad value is logged and dropped, never fatal: a typo in an optional
+    embed list took the whole instance down once (2026-10-08).
+    """
+
+    def to_python(self, value):
+        try:
+            providers = json.loads(value) if isinstance(value, str) else value
+        except json.JSONDecodeError as err:
+            logger.error("EMBED_PROVIDERS ignored, not valid JSON: %s", err)
+            return []
+        if not isinstance(providers, list):
+            logger.error("EMBED_PROVIDERS ignored, not a JSON list")
+            return []
+        return [provider for provider in providers if self._is_valid(provider)]
+
+    @staticmethod
+    def _is_valid(provider):
+        if not isinstance(provider, dict) or not all(
+            isinstance(provider.get(key), str) and provider[key]
+            for key in ("id", "pattern", "src")
+        ):
+            logger.error(
+                "EMBED_PROVIDERS entry ignored, needs id, pattern and src: %r", provider
+            )
+            return False
+        if not provider["src"].startswith("https://"):
+            logger.error(
+                "EMBED_PROVIDERS entry ignored, src is not https: %s", provider["id"]
+            )
+            return False
+        try:
+            re.compile(provider["pattern"])
+        except re.error:
+            logger.error(
+                "EMBED_PROVIDERS entry ignored, pattern does not compile: %s",
+                provider["id"],
+            )
+            return False
+        return True
 
 
 class Base(Configuration):
@@ -209,6 +262,13 @@ class Base(Configuration):
         environ_prefix=None,
     )
 
+    # Video block embeds added to the built-in YouTube, Vimeo, Loom and Dailymotion
+    EMBED_PROVIDERS = EmbedProvidersValue(
+        [],
+        environ_name="EMBED_PROVIDERS",
+        environ_prefix=None,
+    )
+
     # Allow duplicating a document together with its children
     DUPLICATE_CHILDREN_FEATURE_ENABLED = values.BooleanValue(
         default=True,
@@ -234,6 +294,8 @@ class Base(Configuration):
         "application/x-msi",
         "application/java-archive",
         "application/octet-stream",
+        # Vector Graphics (SVG can embed executable scripts/event handlers)
+        "image/svg+xml",
         # Dynamic Web Pages
         "application/x-httpd-php",
         "application/x-asp",
